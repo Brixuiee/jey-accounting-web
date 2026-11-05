@@ -1,5 +1,5 @@
 // JEY Accounting — Service Worker (offline-first cache)
-const CACHE = 'jey-accounting-v32';
+const CACHE = 'jey-accounting-v33';
 const ASSETS = [
   './',
   './index.html',
@@ -27,6 +27,8 @@ const ASSETS = [
   './js/tax.js',
   './js/users.js',
   './js/wht.js',
+  './js/osung-invoice.js',
+  './js/pending.js',
 ];
 
 self.addEventListener('install', e => {

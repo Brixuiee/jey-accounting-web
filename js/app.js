@@ -558,6 +558,7 @@ function showSection(name) {
   if (name==='users')           { if (typeof renderUsersManagement === 'function') renderUsersManagement(); }
   if (name==='cloud-backup')    { if (typeof renderCloudBackup === 'function') renderCloudBackup(); }
   if (name==='pending')         { if (typeof renderPendingEntries === 'function') renderPendingEntries(); }
+  if (name==='osung-invoice')   { if (typeof renderOsungInvoice === 'function') renderOsungInvoice(); }
 }
 
 function setDefaultDates() {
@@ -717,6 +718,8 @@ function renderDashboard() {
       }).join('')}` :
       '<p class="empty-msg" style="font-size:.82rem">No overdue bills.</p>';
   }
+  // 오성 인보이스 월간 발행 알림
+  if (typeof oiUpdateReminder === 'function') { try { oiUpdateReminder(); } catch (e) { console.warn('osung reminder:', e); } }
 }
 
 // ── Accounts ──────────────────────────────────────────

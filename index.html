@@ -83,6 +83,10 @@
       <li><a href="#" class="nav-link" data-section="ar-aging">
         <span class="nav-icon">📅</span> AR Aging
       </a></li>
+      <li><a href="#" class="nav-link" data-section="osung-invoice">
+        <span class="nav-icon">📨</span> 오성 인보이스 (매월 5일)
+        <span id="oi-nav-badge" style="display:none;background:#ea580c;color:#fff;border-radius:999px;font-size:.62rem;padding:0 .4rem;margin-left:.25rem">!</span>
+      </a></li>
 
       <li class="nav-group-label">Accounts Payable</li>
       <li><a href="#" class="nav-link" data-section="ap-suppliers">
@@ -175,6 +179,7 @@
         <h1>Dashboard</h1>
         <span class="period-badge" id="dash-period"></span>
       </div>
+      <div id="dash-osung-reminder"></div>
       <div class="cards-grid" id="dash-cards"></div>
       <div class="dash-grid">
         <div class="card">
@@ -552,6 +557,14 @@
           <tbody></tbody>
         </table>
       </div>
+    </section>
+
+    <!-- AR: OSUNG MONTHLY INVOICE -->
+    <section id="section-osung-invoice" class="section">
+      <div class="section-header">
+        <h1>📨 오성 인보이스 / Osung Monthly Invoice</h1>
+      </div>
+      <div id="osung-invoice-body"></div>
     </section>
 
     <!-- AR: RECEIPTS -->
@@ -1174,6 +1187,20 @@
 
 <!-- ===== MODAL: Customer ===== -->
 <!-- PENDING ENTRY MODAL -->
+<div id="modal-osung-settings" class="modal-overlay" style="display:none">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3>오성 인보이스 설정</h3>
+      <button class="modal-close" onclick="closeModal('modal-osung-settings')">✕</button>
+    </div>
+    <div class="modal-body" id="oi-settings-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-osung-settings')">취소</button>
+      <button class="btn btn-primary" onclick="oiSaveSettings()">저장</button>
+    </div>
+  </div>
+</div>
+
 <div id="modal-pending" class="modal-overlay" style="display:none">
   <div class="modal" style="max-width:520px">
     <div class="modal-header">
@@ -1995,6 +2022,7 @@
 <script src="js/users.js"></script>
 <script src="js/cloud-backup.js"></script>
 <script src="js/pending.js"></script>
+<script src="js/osung-invoice.js"></script>
 <script src="js/i18n.js"></script>
 </body>
 </html>

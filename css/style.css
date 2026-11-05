@@ -285,3 +285,10 @@ textarea.input { resize: vertical; }
   .report-container { border: none; box-shadow: none; }
   body { font-size: 12px; }
 }
+
+/* ── 오성 인보이스 ── */
+.oi-layout { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 1rem; align-items: start; }
+@media (max-width: 1000px) { .oi-layout { grid-template-columns: 1fr; } }
+.oi-preview-wrap { overflow: hidden; background: #e2e8f0; }
+.oi-preview-wrap .oi-doc { box-shadow: 0 2px 12px rgba(0,0,0,.15); }
+.oi-badge { font-size: .72rem; font-weight: 600; padding: .15rem .5rem; border-radius: 6px; }

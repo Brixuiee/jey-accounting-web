@@ -69,6 +69,13 @@ function oiEsc(s) {
 }
 const oiBr = s => oiEsc(s).replace(/\n/g, '<br>');
 
+// 계좌번호 / SWIFT 코드만 굵게+밑줄 (원본 인보이스 서식과 동일)
+function oiBoldAccount(raw) {
+  const m = String(raw ?? '').match(/^(.*?:\s*)([\d][\d\s-]*\d|\d)(\s*\(SWIFT\s*:\s*)([A-Za-z0-9]+)(\)?.*)$/i);
+  if (!m) return oiEsc(raw);
+  return oiEsc(m[1]) + '<u><b>' + oiEsc(m[2].trim()) + '</b></u>' + oiEsc(m[3]) + '<u><b>' + oiEsc(m[4]) + '</b></u>' + oiEsc(m[5]);
+}
+
 function oiFmtDate(iso) {                 // 2026-11-05 → 5 Nov 2026
   const [y, m, d] = iso.split('-').map(Number);
   return `${d} ${OI_MONTHS[m-1]} ${y}`;
@@ -151,8 +158,10 @@ function oiDocHTML(inv) {
   const cell = 'border:1px solid #000;';
   return `
 <div class="oi-doc" style="width:794px;height:1123px;box-sizing:border-box;padding:70px 84px 0 84px;background:#fff;color:#000;font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif;font-size:12px;line-height:1.35;position:relative">
-  <div style="text-align:center;font-family:'Copperplate Gothic Bold','Copperplate',Georgia,serif;font-weight:700;font-size:28px;letter-spacing:1px;margin-top:40px">INVOICE</div>
-  <div style="border-top:6px solid #000;margin-top:14px"></div>
+  <div style="text-align:center;margin-top:40px">
+    <img src="./img/osung-invoice-title.png" alt="INVOICE" style="height:20px">
+  </div>
+  <div style="border-top:6px double #000;margin-top:14px"></div>
 
   <div style="display:flex;justify-content:space-between;margin-top:42px;font-weight:700;font-size:11.5px">
     <div><span style="display:inline-block;width:110px">Invoice Date:</span>${oiEsc(oiFmtDate(inv.date))}</div>
@@ -202,7 +211,7 @@ function oiDocHTML(inv) {
     <tr style="height:66px">
       <td style="${cell}text-align:center;font-weight:700">Bank</td>
       <td colspan="3" style="${cell}padding:2px 4px;line-height:1.7">
-        <b>${oiEsc(c.bankName)}</b><br>${oiEsc(c.bankAddress)}<br>&nbsp;${oiEsc(c.bankAccount)}
+        <b>${oiEsc(c.bankName)}</b><br>${oiEsc(c.bankAddress)}<br>&nbsp;${oiBoldAccount(c.bankAccount)}
       </td>
     </tr>
     <tr style="height:72px">

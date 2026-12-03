@@ -32,6 +32,8 @@ const OI_DEFAULTS = {
   bankAddress: '(15 Jalan Solaris, Mont’ Kiara, 50480 Kuala Lumpur, Malaysia)',
   bankAccount: 'FCA account no: 800 002 436 640  (SWIFT : CIBBMYKL)',
   signature: '',            // data URL (PNG) — 설정에서 업로드
+  signatureW: 0,            // 서명 이미지의 표시 크기(px) — 업로드 시 원본 비율로 계산해 저장
+  signatureH: 0,            // (0이면 아직 계산 전 → 다음 렌더링 때 자동 보정)
   registerAR: false,        // 발행 시 매출송장(AR)+분개 등록 기본값
   kakaoMessage:
     '안녕하세요 부장님,\n' +
@@ -61,7 +63,34 @@ function oiCfg() {
       }
     }
   }
-  return DB.settings.osungInvoice;
+  const cfg = DB.settings.osungInvoice;
+  // 기존에 업로드된 서명인데 크기 계산 전이면(구버전 데이터) 한 번만 백그라운드로 측정해 보정
+  if (cfg.signature && !cfg.signatureW) oiMeasureSignature(cfg);
+  return cfg;
+}
+
+const OI_SIG_MAX_W = 110, OI_SIG_MAX_H = 78;  // 서명란(170×130)에 안전하게 들어가는 최대 표시 크기
+
+function oiFitBox(nw, nh, maxW, maxH) {
+  const r = Math.min(maxW / nw, maxH / nh, 1) || 1;
+  return { w: Math.max(1, Math.round(nw * r)), h: Math.max(1, Math.round(nh * r)) };
+}
+
+let oiMeasuring = false;
+function oiMeasureSignature(cfg, onDone) {
+  if (oiMeasuring) return;
+  oiMeasuring = true;
+  const img = new Image();
+  img.onload = () => {
+    const { w, h } = oiFitBox(img.naturalWidth || 1, img.naturalHeight || 1, OI_SIG_MAX_W, OI_SIG_MAX_H);
+    cfg.signatureW = w; cfg.signatureH = h;
+    saveDB();
+    oiMeasuring = false;
+    if (typeof onDone === 'function') onDone();
+    else if (document.getElementById('osung-invoice-body')) renderOsungInvoice();
+  };
+  img.onerror = () => { oiMeasuring = false; };
+  img.src = cfg.signature;
 }
 
 function oiEsc(s) {
@@ -223,7 +252,17 @@ function oiDocHTML(inv) {
   </table>
 
   <div style="position:absolute;left:84px;top:${1123-200}px;width:170px;height:130px">
-    ${c.signature ? `<img src="${oiEsc(c.signature)}" style="position:absolute;left:38px;bottom:20px;max-height:78px;max-width:120px">` : ''}
+    ${(() => {
+      if (!c.signature) return '';
+      // html2canvas는 absolute+bottom / max-width 조합의 이미지 크기를 캡처 시점에
+      // 잘못 계산해 위아래가 잘려 보이는 경우가 있어, 업로드 시 미리 계산해 둔
+      // 실제 표시 크기(w,h)로 top/left를 고정값(px)으로 직접 지정한다.
+      const w = c.signatureW || 42, h = c.signatureH || 78;
+      const lineTopY = 130 - 16;           // 서명선(아래 밑줄)의 y 좌표 (컨테이너 기준)
+      const top = Math.max(0, lineTopY - 8 - h);
+      const left = Math.max(0, Math.round((170 - w) / 2));
+      return `<img src="${oiEsc(c.signature)}" width="${w}" height="${h}" style="position:absolute;left:${left}px;top:${top}px;width:${w}px;height:${h}px">`;
+    })()}
     <div style="position:absolute;left:0;right:0;bottom:16px;border-top:1px solid #4f81bd"></div>
     <div style="position:absolute;left:0;bottom:0;font-size:11px;font-weight:700">AUTHORIZED SIGNATURE</div>
   </div>
@@ -613,14 +652,16 @@ function oiOpenSettings() {
           ${cfg.signature ? `<img src="${oiEsc(cfg.signature)}" style="max-width:86px;max-height:86px">` : '<span style="font-size:.7rem;color:#94a3b8">없음</span>'}
         </div>
         <input type="file" accept="image/*" onchange="oiLoadSignature(this)">
-        <button class="btn btn-sm btn-outline" onclick="oiPendingSig='';document.getElementById('oi-sig-preview').innerHTML='<span style=&quot;font-size:.7rem;color:#94a3b8&quot;>없음</span>'">삭제</button>
+        <button class="btn btn-sm btn-outline" onclick="oiPendingSig='';oiPendingSigW=0;oiPendingSigH=0;document.getElementById('oi-sig-preview').innerHTML='<span style=&quot;font-size:.7rem;color:#94a3b8&quot;>없음</span>'">삭제</button>
       </div>
     </div>`;
   oiPendingSig = cfg.signature;
+  oiPendingSigW = cfg.signatureW; oiPendingSigH = cfg.signatureH;
   document.getElementById('modal-osung-settings').style.display = 'flex';
 }
 
 let oiPendingSig = '';
+let oiPendingSigW = 0, oiPendingSigH = 0;
 function oiLoadSignature(input) {
   const f = input.files && input.files[0];
   if (!f) return;
@@ -628,7 +669,16 @@ function oiLoadSignature(input) {
   const r = new FileReader();
   r.onload = () => {
     oiPendingSig = r.result;
+    oiPendingSigW = 0; oiPendingSigH = 0;   // 새 이미지 → 아래에서 다시 계산
     document.getElementById('oi-sig-preview').innerHTML = `<img src="${oiEsc(r.result)}" style="max-width:86px;max-height:86px">`;
+    // 미리 크기를 계산해 저장해 두면, 인보이스 문서에서 top/left를 고정값으로
+    // 그려 html2canvas가 위아래를 잘못 잘라내는 문제를 피할 수 있다.
+    const img = new Image();
+    img.onload = () => {
+      const { w, h } = oiFitBox(img.naturalWidth || 1, img.naturalHeight || 1, OI_SIG_MAX_W, OI_SIG_MAX_H);
+      oiPendingSigW = w; oiPendingSigH = h;
+    };
+    img.src = r.result;
   };
   r.readAsDataURL(f);
 }
@@ -642,6 +692,8 @@ function oiSaveSettings() {
   }
   cfg.issueDay = Math.min(28, Math.max(1, Math.round(cfg.issueDay) || 5));
   cfg.signature = oiPendingSig || '';
+  cfg.signatureW = oiPendingSig ? (oiPendingSigW || 0) : 0;
+  cfg.signatureH = oiPendingSig ? (oiPendingSigH || 0) : 0;
   saveDB();
   closeModal('modal-osung-settings');
   renderOsungInvoice();

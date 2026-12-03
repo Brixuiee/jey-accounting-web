@@ -103,10 +103,13 @@ function oiNextNumber(ym) {
 }
 
 // 선택한 월의 인보이스 데이터 (이미 발행된 달이면 그 번호·날짜를 그대로 사용)
+// 미발행 월의 발행일을 기본(매월 N일) 대신 직접 지정한 값 (화면에서만 유지, 발행 시 이력에 저장)
+const oiDateOverride = {};
+
 function oiBuild(ym) {
   const cfg = oiCfg();
   const rec = oiRecord(ym);
-  const date = rec ? rec.date : oiIssueDate(ym);
+  const date = rec ? rec.date : (oiDateOverride[ym] || oiIssueDate(ym));
   const days = Number(cfg.paymentDays) || 0;
   return {
     ym,
@@ -257,7 +260,10 @@ function renderOsungInvoice() {
         </div>
         <table class="table" style="margin-top:.75rem;font-size:.82rem">
           <tr><td>Invoice No</td><td><strong>${oiEsc(inv.number)}</strong></td></tr>
-          <tr><td>Invoice Date</td><td>${oiEsc(oiFmtDate(inv.date))}</td></tr>
+          <tr><td>Invoice Date</td><td>
+            ${inv.issued ? oiEsc(oiFmtDate(inv.date))
+              : `<input type="date" class="input" style="width:150px" value="${inv.date}" onchange="oiSetDate(this.value)">`}
+          </td></tr>
           <tr><td>결제기한</td><td>${oiEsc(oiFmtDate(inv.dueDate))} (${cfg.paymentDays}일)</td></tr>
           <tr><td>금액</td><td>
             ${inv.issued ? `<strong>${oiEsc(inv.currency)} ${fmtN(inv.amount)}</strong>`
@@ -329,6 +335,17 @@ function oiFitPreview() {
 window.addEventListener('resize', () => {
   if (document.getElementById('section-osung-invoice')?.classList.contains('active')) oiFitPreview();
 });
+
+function oiSetDate(v) {
+  const ym = oiSelectedYm;
+  if (!v) delete oiDateOverride[ym];
+  else if (v.slice(0, 7) !== ym) { alert('선택한 발행 월 안의 날짜를 지정하세요.'); }
+  else oiDateOverride[ym] = v;
+  const amtEl = document.getElementById('oi-amount');
+  const amt = amtEl ? amtEl.value : null;
+  renderOsungInvoice();
+  if (amt != null && document.getElementById('oi-amount')) { document.getElementById('oi-amount').value = amt; oiPreviewAmount(); }
+}
 
 function oiSelectMonth(n) { oiSelectedYm = oiShiftYm(oiSelectedYm || nowMonth(), n); renderOsungInvoice(); }
 

@@ -223,7 +223,7 @@ function oiDocHTML(inv) {
   </table>
 
   <div style="position:absolute;left:84px;top:${1123-200}px;width:170px;height:130px">
-    ${c.signature ? `<img src="${oiEsc(c.signature)}" style="position:absolute;left:28px;bottom:6px;height:118px">` : ''}
+    ${c.signature ? `<img src="${oiEsc(c.signature)}" style="position:absolute;left:38px;bottom:20px;max-height:78px;max-width:120px">` : ''}
     <div style="position:absolute;left:0;right:0;bottom:16px;border-top:1px solid #4f81bd"></div>
     <div style="position:absolute;left:0;bottom:0;font-size:11px;font-weight:700">AUTHORIZED SIGNATURE</div>
   </div>

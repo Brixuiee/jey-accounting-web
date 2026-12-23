@@ -963,6 +963,7 @@ function saveJournalEntry() {
 function deleteEntry(id) {
   if (!confirm('이 전표를 삭제하시겠습니까?')) return;
   DB.entries = DB.entries.filter(e=>e.id!==id);
+  if (window.deleteEntryFromSupabase) deleteEntryFromSupabase(id);
   saveDB(); renderJournal();
 }
 

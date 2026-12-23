@@ -140,6 +140,15 @@ async function _bulkUpsertEntries(entries, userId) {
   }
 }
 
+// Sync is upsert-only, so a local delete never reaches the cloud and the row
+// comes back on the next login. Delete it there explicitly.
+window.deleteEntryFromSupabase = async function (id) {
+  const session = await getSupabaseSession();
+  if (!session) return;
+  const { error } = await _supabase.from('entries').delete().eq('id', id);
+  if (error) console.warn('deleteEntryFromSupabase 실패:', error.message);
+};
+
 window.syncEntriesToSupabase = async function () {
   const session = await getSupabaseSession();
   if (!session) return;

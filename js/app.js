@@ -427,10 +427,12 @@ function accountBalance(accountId, upToDate=null) {
 }
 
 // Compute balance for an account within a date range
-function accountBalanceRange(accountId, fromDate, toDate) {
+function accountBalanceRange(accountId, fromDate, toDate, excludeClosing=false) {
   let dr=0, cr=0;
   for (const entry of DB.entries) {
     if (entry.date < fromDate || entry.date > toDate) continue;
+    // P&L reports skip closing/migration-anchor entries (reference CLOSE-*) so a closed year still shows its operating result
+    if (excludeClosing && (entry.reference||'').startsWith('CLOSE-')) continue;
     for (const line of entry.lines) {
       if (line.accountId === accountId) {
         dr += Number(line.debit||0);
@@ -1248,8 +1250,8 @@ function renderPL() {
   const revenue  = DB.accounts.filter(a=>a.type==='revenue').sort((a,b)=>a.code.localeCompare(b.code));
   const expenses = DB.accounts.filter(a=>a.type==='expense').sort((a,b)=>a.code.localeCompare(b.code));
 
-  const revRows  = revenue.map(a=>{const {dr,cr}=accountBalanceRange(a.id,from,to);return{acc:a,val:cr-dr};});
-  const expRows  = expenses.map(a=>{const {dr,cr}=accountBalanceRange(a.id,from,to);return{acc:a,val:dr-cr};});
+  const revRows  = revenue.map(a=>{const {dr,cr}=accountBalanceRange(a.id,from,to,true);return{acc:a,val:cr-dr};});
+  const expRows  = expenses.map(a=>{const {dr,cr}=accountBalanceRange(a.id,from,to,true);return{acc:a,val:dr-cr};});
   const totalRev = revRows.reduce((s,r)=>s+r.val,0);
   const totalExp = expRows.reduce((s,r)=>s+r.val,0);
   const netIncome= totalRev - totalExp;
